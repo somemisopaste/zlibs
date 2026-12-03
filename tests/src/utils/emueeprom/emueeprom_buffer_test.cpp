@@ -643,6 +643,28 @@ TEST_F(EmuEepromTest, PageTransfer2)
     }
 }
 
+TEST_F(EmuEepromTest, UpdatesAtFullCapacitySurviveRestart)
+{
+    for (uint16_t address = 0; address < _emu_eeprom.max_address(); address++)
+    {
+        ASSERT_EQ(WriteStatus::Ok, _emu_eeprom.write(make_entry(address, address)));
+    }
+
+    // Fill the remaining journal slots and force transfers in both directions.
+    for (uint16_t value = 1; value <= 5; value++)
+    {
+        ASSERT_EQ(WriteStatus::Ok, _emu_eeprom.write(make_entry(0, value)));
+    }
+
+    ASSERT_TRUE(_emu_eeprom.init());
+    for (uint16_t address = 0; address < _emu_eeprom.max_address(); address++)
+    {
+        uint16_t value = 0;
+        ASSERT_EQ(ReadStatus::Ok, _emu_eeprom.read(address, value));
+        ASSERT_EQ(address == 0 ? 5 : address, value);
+    }
+}
+
 TEST_F(EmuEepromTest, OverFlow)
 {
     uint16_t read_data16 = 0;

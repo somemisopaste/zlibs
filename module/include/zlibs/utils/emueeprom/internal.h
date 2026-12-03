@@ -106,9 +106,10 @@ namespace zlibs::utils::emueeprom::internal
         /**
          * @brief Rewrites cached logical values to the inactive runtime page.
          *
+         * @param pending_write Optional update to include in the new page.
          * @return Transfer result status.
          */
-        WriteStatus page_transfer();
+        WriteStatus page_transfer(std::optional<Entry> pending_write = std::nullopt);
 
         /**
          * @brief Persists pending cache-only writes and a partial backend write block.
@@ -176,14 +177,13 @@ namespace zlibs::utils::emueeprom::internal
         bool find_valid_page(PageOperation operation, Page& page);
 
         /**
-         * @brief Applies one logical write after public range checks.
+         * @brief Appends one entry to the current write page.
          *
          * @param entry Logical EEPROM entry to write.
-         * @param cache_only When `true`, update only RAM cache.
          *
          * @return Write result status.
          */
-        WriteStatus write_internal(Entry entry, bool cache_only = false);
+        WriteStatus append_entry(Entry entry);
 
         /**
          * @brief Stages one serialized entry into the current backend write block.

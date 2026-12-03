@@ -462,16 +462,23 @@ WriteStatus EmuEepromInternal::write(Entry entry, bool cache_only)
         return WriteStatus::WriteError;
     }
 
-    auto status = write_internal(entry, cache_only);
+    if (cache_only)
+    {
+        _cache[entry.address] = entry.value;
+        _cache_dirty          = true;
+        return WriteStatus::Ok;
+    }
+
+    const auto status = append_entry(entry);
 
     if (status == WriteStatus::PageFull)
     {
-        status = page_transfer();
+        return page_transfer(entry);
+    }
 
-        if (status == WriteStatus::Ok)
-        {
-            status = write_internal(entry);
-        }
+    if (status == WriteStatus::Ok)
+    {
+        _cache[entry.address] = entry.value;
     }
 
     return status;
@@ -528,20 +535,8 @@ bool EmuEepromInternal::find_valid_page(PageOperation operation, Page& page)
     return true;
 }
 
-WriteStatus EmuEepromInternal::write_internal(Entry entry, bool cache_only)
+WriteStatus EmuEepromInternal::append_entry(Entry entry)
 {
-    if ((entry.address == RESERVED_STATUS_ADDRESS) || (entry.address >= max_address()))
-    {
-        return WriteStatus::WriteError;
-    }
-
-    if (cache_only)
-    {
-        _cache[entry.address] = entry.value;
-        _cache_dirty          = true;
-        return WriteStatus::Ok;
-    }
-
     Page valid_page;
 
     if (!find_valid_page(PageOperation::Write, valid_page))
@@ -587,7 +582,6 @@ WriteStatus EmuEepromInternal::write_internal(Entry entry, bool cache_only)
     }
 
     set_cached_next_write_offset(valid_page, write_offset + SERIALIZED_ENTRY_SIZE);
-    _cache[entry.address] = entry.value;
 
     return WriteStatus::Ok;
 }
@@ -673,7 +667,7 @@ std::optional<uint32_t> EmuEepromInternal::find_next_free_offset(Page page)
     return {};
 }
 
-WriteStatus EmuEepromInternal::page_transfer()
+WriteStatus EmuEepromInternal::page_transfer(std::optional<Entry> pending_write)
 {
     if (!flush_write_block())
     {
@@ -714,12 +708,19 @@ WriteStatus EmuEepromInternal::page_transfer()
      */
     for (size_t address = 0; address < _max_address; address++)
     {
-        if (_cache[address] == ERASED_VALUE)
+        auto entry = make_entry(static_cast<uint16_t>(address), _cache[address]);
+
+        if (pending_write && pending_write->address == address)
+        {
+            // At maximum capacity there is no spare slot after the transfer.
+            entry = *pending_write;
+        }
+        else if (entry.value == ERASED_VALUE)
         {
             continue;
         }
 
-        const auto status = write_internal(make_entry(static_cast<uint16_t>(address), _cache[address]));
+        const auto status = append_entry(entry);
 
         if (status != WriteStatus::Ok)
         {
