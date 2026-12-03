@@ -1,6 +1,6 @@
 # zlibs
 
-`zlibs` is a collection of various Zephyr drivers, structures and subsystems as well as general purpose libraries and helpers meant to be used within Zephyr RTOS. The repository can be used in Zephyr projects simply by adding it to `west.yml`. This repository is based on [`ztemplate`](https://github.com/paradajz/ztemplate) repository - for more information about the setup check the [`README`](https://github.com/paradajz/ztemplate/blob/master/README.md) there.
+`zlibs` is a collection of various Zephyr drivers, structures and subsystems as well as general purpose libraries and helpers meant to be used within Zephyr RTOS. The repository can be used in Zephyr projects simply by adding it to `west.yml`. This repository is based on [`ztemplate`](https://github.com/somemisopaste/ztemplate) repository - for more information about the setup check the [`README`](https://github.com/somemisopaste/ztemplate/blob/master/README.md) there.
 
 ## Index
 
@@ -34,12 +34,12 @@ Add the following to your `west.yml`:
 ``` yaml
 manifest:
   remotes:
-  - name: paradajz
-    url-base: https://github.com/paradajz
+  - name: somemisopaste
+    url-base: https://github.com/somemisopaste
 
   projects:
     - name: zlibs
-      remote: paradajz
+      remote: somemisopaste
       revision: master
       path: modules/zlibs
 ```
